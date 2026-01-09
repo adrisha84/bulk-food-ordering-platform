@@ -1,0 +1,878 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Bulk Event Food Ordering Platform - Serverless Application
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: nodejs18.x
+    MemorySize: 256
+    Environment:
+      Variables:
+        USERS_TABLE: !Ref UsersTable
+        REQUESTS_TABLE: !Ref RequestsTable
+        QUOTES_TABLE: !Ref QuotesTable
+        ORDERS_TABLE: !Ref OrdersTable
+        MENU_ITEMS_TABLE: !Ref MenuItemsTable
+        NOTIFICATIONS_TABLE: !Ref NotificationsTable
+        USER_POOL_ID: !Ref CognitoUserPool
+        USER_POOL_CLIENT_ID: !Ref CognitoUserPoolClient
+        COGNITO_USER_POOL_ID: !Ref CognitoUserPool
+        COGNITO_CLIENT_ID: !Ref CognitoUserPoolClient
+        AWS_REGION: !Ref AWS::Region
+    Policies:
+      - DynamoDBCrudPolicy:
+          TableName: !Ref UsersTable
+      - DynamoDBCrudPolicy:
+          TableName: !Ref RequestsTable
+      - DynamoDBCrudPolicy:
+          TableName: !Ref QuotesTable
+      - DynamoDBCrudPolicy:
+          TableName: !Ref OrdersTable
+      - DynamoDBCrudPolicy:
+          TableName: !Ref MenuItemsTable
+      - DynamoDBCrudPolicy:
+          TableName: !Ref NotificationsTable
+      - Statement:
+          - Effect: Allow
+            Action:
+              - cognito-idp:AdminCreateUser
+              - cognito-idp:AdminSetUserPassword
+              - cognito-idp:AdminGetUser
+              - cognito-idp:AdminUpdateUserAttributes
+              - cognito-idp:InitiateAuth
+              - cognito-idp:GetUser
+              - cognito-idp:SignUp
+              - cognito-idp:ConfirmSignUp
+              - cognito-idp:ResendConfirmationCode
+            Resource: !GetAtt CognitoUserPool.Arn
+      - Statement:
+          - Effect: Allow
+            Action:
+              - ses:SendEmail
+              - ses:SendRawEmail
+            Resource: "*"
+      - Statement:
+          - Effect: Allow
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: !GetAtt EncryptionKey.Arn
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+  GoogleClientId:
+    Type: String
+    Default: ''
+    Description: Google OAuth Client ID
+  GoogleClientSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Google OAuth Client Secret
+  FacebookAppId:
+    Type: String
+    Default: ''
+    Description: Facebook App ID
+  FacebookAppSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Facebook App Secret
+
+Resources:
+
+  # ============================================
+  # KMS Key for Encryption
+  # ============================================
+  EncryptionKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: KMS key for encrypting DynamoDB tables
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: Enable IAM User Permissions
+            Effect: Allow
+            Principal:
+              AWS: !Sub 'arn:aws:iam::${AWS::AccountId}:root'
+            Action: 'kms:*'
+            Resource: '*'
+          - Sid: Allow DynamoDB to use the key
+            Effect: Allow
+            Principal:
+              Service: dynamodb.amazonaws.com
+            Action:
+              - kms:Encrypt
+              - kms:Decrypt
+              - kms:GenerateDataKey*
+            Resource: '*'
+
+  EncryptionKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: !Sub 'alias/bulk-food-ordering-${Environment}'
+      TargetKeyId: !Ref EncryptionKey
+
+  # ============================================
+  # DynamoDB Tables
+  # ============================================
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'Users-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref EncryptionKey
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: email
+          AttributeType: S
+        - AttributeName: role
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: email-index
+          KeySchema:
+            - AttributeName: email
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+        - IndexName: role-index
+          KeySchema:
+            - AttributeName: role
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  RequestsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'Requests-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref EncryptionKey
+      AttributeDefinitions:
+        - AttributeName: requestId
+          AttributeType: S
+        - AttributeName: customerId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: eventDate
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: requestId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: customer-index
+          KeySchema:
+            - AttributeName: customerId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: status-index
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: eventDate
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  QuotesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'Quotes-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref EncryptionKey
+      AttributeDefinitions:
+        - AttributeName: quoteId
+          AttributeType: S
+        - AttributeName: requestId
+          AttributeType: S
+        - AttributeName: restaurantId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: quoteId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: request-index
+          KeySchema:
+            - AttributeName: requestId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: restaurant-index
+          KeySchema:
+            - AttributeName: restaurantId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'Orders-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref EncryptionKey
+      AttributeDefinitions:
+        - AttributeName: orderId
+          AttributeType: S
+        - AttributeName: customerId
+          AttributeType: S
+        - AttributeName: restaurantId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: orderId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: customer-index
+          KeySchema:
+            - AttributeName: customerId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: restaurant-index
+          KeySchema:
+            - AttributeName: restaurantId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  MenuItemsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'MenuItems-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref EncryptionKey
+      AttributeDefinitions:
+        - AttributeName: itemId
+          AttributeType: S
+        - AttributeName: category
+          AttributeType: S
+        - AttributeName: name
+          AttributeType: S
+      KeySchema:
+        - AttributeName: itemId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: category-index
+          KeySchema:
+            - AttributeName: category
+              KeyType: HASH
+            - AttributeName: name
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'Notifications-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+        SSEType: KMS
+        KMSMasterKeyId: !Ref EncryptionKey
+      AttributeDefinitions:
+        - AttributeName: notificationId
+          AttributeType: S
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+        - AttributeName: isRead
+          AttributeType: S
+      KeySchema:
+        - AttributeName: notificationId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: user-index
+          KeySchema:
+            - AttributeName: userId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        - IndexName: unread-index
+          KeySchema:
+            - AttributeName: userId
+              KeyType: HASH
+            - AttributeName: isRead
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+
+  # ============================================
+  # Cognito User Pool
+  # ============================================
+  CognitoUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub 'BulkFoodOrdering-${Environment}'
+      AutoVerifiedAttributes:
+        - email
+      UsernameAttributes:
+        - email
+      MfaConfiguration: OPTIONAL
+      EnabledMfas:
+        - SOFTWARE_TOKEN_MFA
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: true
+          TemporaryPasswordValidityDays: 7
+      Schema:
+        - Name: email
+          AttributeDataType: String
+          Mutable: true
+          Required: true
+        - Name: name
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: phone_number
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: role
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: isApproved
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+      EmailConfiguration:
+        EmailSendingAccount: COGNITO_DEFAULT
+      VerificationMessageTemplate:
+        DefaultEmailOption: CONFIRM_WITH_CODE
+        EmailSubject: 'Verify your email for Bulk Food Ordering Platform'
+        EmailMessage: 'Your verification code is {####}'
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      UserPoolAddOns:
+        AdvancedSecurityMode: ENFORCED
+
+  CognitoUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub 'BulkFoodOrdering-Client-${Environment}'
+      UserPoolId: !Ref CognitoUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+      PreventUserExistenceErrors: ENABLED
+      AccessTokenValidity: 1
+      IdTokenValidity: 1
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: hours
+        IdToken: hours
+        RefreshToken: days
+      SupportedIdentityProviders:
+        - COGNITO
+        - Google
+        - Facebook
+      CallbackURLs:
+        - !If 
+          - IsProd
+          - 'https://app.bulkfoodordering.com/callback'
+          - 'http://localhost:3000/callback'
+      LogoutURLs:
+        - !If 
+          - IsProd
+          - 'https://app.bulkfoodordering.com/logout'
+          - 'http://localhost:3000/logout'
+      AllowedOAuthFlows:
+        - code
+        - implicit
+      AllowedOAuthScopes:
+        - email
+        - openid
+        - profile
+      AllowedOAuthFlowsUserPoolClient: true
+
+  # Google Identity Provider
+  GoogleIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasGoogleCredentials
+    Properties:
+      UserPoolId: !Ref CognitoUserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Ref GoogleClientSecret
+        authorize_scopes: 'email profile openid'
+      AttributeMapping:
+        email: email
+        name: name
+
+  # Facebook Identity Provider
+  FacebookIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: HasFacebookCredentials
+    Properties:
+      UserPoolId: !Ref CognitoUserPool
+      ProviderName: Facebook
+      ProviderType: Facebook
+      ProviderDetails:
+        client_id: !Ref FacebookAppId
+        client_secret: !Ref FacebookAppSecret
+        authorize_scopes: 'email public_profile'
+      AttributeMapping:
+        email: email
+        name: name
+
+  CognitoUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub 'bulk-food-ordering-${Environment}-${AWS::AccountId}'
+      UserPoolId: !Ref CognitoUserPool
+
+  # ============================================
+  # Lambda Functions
+  # ============================================
+  
+  # Auth Functions
+  RegisterCustomerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'RegisterCustomer-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/auth.handler.registerCustomer
+      Events:
+        RegisterCustomer:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/register/customer
+            Method: post
+            Auth:
+              Authorizer: NONE
+
+  RegisterRestaurantFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'RegisterRestaurant-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/auth.handler.registerRestaurant
+      Events:
+        RegisterRestaurant:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/register/restaurant
+            Method: post
+            Auth:
+              Authorizer: NONE
+
+  LoginFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'Login-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/auth.handler.login
+      Events:
+        Login:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/login
+            Method: post
+            Auth:
+              Authorizer: NONE
+
+  RefreshTokenFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'RefreshToken-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/auth.handler.refreshToken
+      Events:
+        RefreshToken:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /auth/refresh
+            Method: post
+            Auth:
+              Authorizer: NONE
+
+  # Request Functions
+  CreateRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'CreateRequest-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/request.handler.createRequest
+      Events:
+        CreateRequest:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /requests
+            Method: post
+
+  GetRequestsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'GetRequests-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/request.handler.getRequests
+      Events:
+        GetRequests:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /requests
+            Method: get
+
+  GetRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'GetRequest-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/request.handler.getRequest
+      Events:
+        GetRequest:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /requests/{id}
+            Method: get
+
+  UpdateRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'UpdateRequest-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/request.handler.updateRequest
+      Events:
+        UpdateRequest:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /requests/{id}
+            Method: put
+
+  DeleteRequestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'DeleteRequest-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/request.handler.deleteRequest
+      Events:
+        DeleteRequest:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /requests/{id}
+            Method: delete
+
+  # Quote Functions
+  CreateQuoteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'CreateQuote-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/quote.handler.createQuote
+      Events:
+        CreateQuote:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /quotes
+            Method: post
+
+  GetQuotesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'GetQuotes-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/quote.handler.getQuotes
+      Events:
+        GetQuotes:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /quotes
+            Method: get
+
+  GetQuoteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'GetQuote-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/quote.handler.getQuote
+      Events:
+        GetQuote:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /quotes/{id}
+            Method: get
+
+  UpdateQuoteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'UpdateQuote-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/quote.handler.updateQuote
+      Events:
+        UpdateQuote:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /quotes/{id}
+            Method: put
+
+  AcceptQuoteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'AcceptQuote-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/quote.handler.acceptQuote
+      Events:
+        AcceptQuote:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /quotes/{id}/accept
+            Method: post
+
+  # Order Functions
+  GetOrdersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'GetOrders-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/order.handler.getOrders
+      Events:
+        GetOrders:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /orders
+            Method: get
+
+  GetOrderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'GetOrder-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/order.handler.getOrder
+      Events:
+        GetOrder:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /orders/{id}
+            Method: get
+
+  UpdateOrderStatusFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'UpdateOrderStatus-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/order.handler.updateOrderStatus
+      Events:
+        UpdateOrderStatus:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /orders/{id}/status
+            Method: put
+
+  # Menu Functions
+  GetMenuItemsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'GetMenuItems-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/menu.handler.getMenuItems
+      Events:
+        GetMenuItems:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /menu
+            Method: get
+            Auth:
+              Authorizer: NONE
+
+  GetMenuItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'GetMenuItem-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/menu.handler.getMenuItem
+      Events:
+        GetMenuItem:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /menu/{id}
+            Method: get
+            Auth:
+              Authorizer: NONE
+
+  CreateMenuItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'CreateMenuItem-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/menu.handler.createMenuItem
+      Events:
+        CreateMenuItem:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /menu
+            Method: post
+
+  UpdateMenuItemFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'UpdateMenuItem-${Environment}'
+      CodeUri: dist/
+      Handler: handlers/menu.handler.updateMenuItem
+      Events:
+        UpdateMenuItem:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ApiGateway
+            Path: /menu/{id}
+            Method: put
+
+  # ============================================
+  # API Gateway
+  # ============================================
+  ApiGateway:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub 'BulkFoodOrderingAPI-${Environment}'
+      StageName: !Ref Environment
+      Cors:
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization,X-Amz-Date,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'*'"
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !GetAtt CognitoUserPool.Arn
+      GatewayResponses:
+        UNAUTHORIZED:
+          StatusCode: 401
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+          ResponseTemplates:
+            application/json: '{"error": {"code": "UNAUTHORIZED", "message": "Authentication required"}}'
+        ACCESS_DENIED:
+          StatusCode: 403
+          ResponseParameters:
+            Headers:
+              Access-Control-Allow-Origin: "'*'"
+          ResponseTemplates:
+            application/json: '{"error": {"code": "FORBIDDEN", "message": "Access denied"}}'
+
+Conditions:
+  IsProd: !Equals [!Ref Environment, 'prod']
+  HasGoogleCredentials: !And
+    - !Not [!Equals [!Ref GoogleClientId, '']]
+    - !Not [!Equals [!Ref GoogleClientSecret, '']]
+  HasFacebookCredentials: !And
+    - !Not [!Equals [!Ref FacebookAppId, '']]
+    - !Not [!Equals [!Ref FacebookAppSecret, '']]
+
+Outputs:
+  ApiEndpoint:
+    Description: API Gateway endpoint URL
+    Value: !Sub 'https://${ApiGateway}.execute-api.${AWS::Region}.amazonaws.com/${Environment}'
+  UserPoolId:
+    Description: Cognito User Pool ID
+    Value: !Ref CognitoUserPool
+  UserPoolClientId:
+    Description: Cognito User Pool Client ID
+    Value: !Ref CognitoUserPoolClient
+  UserPoolDomain:
+    Description: Cognito User Pool Domain
+    Value: !Sub 'https://bulk-food-ordering-${Environment}-${AWS::AccountId}.auth.${AWS::Region}.amazoncognito.com'
+  UsersTableName:
+    Description: Users DynamoDB Table Name
+    Value: !Ref UsersTable
+  RequestsTableName:
+    Description: Requests DynamoDB Table Name
+    Value: !Ref RequestsTable
+  QuotesTableName:
+    Description: Quotes DynamoDB Table Name
+    Value: !Ref QuotesTable
+  OrdersTableName:
+    Description: Orders DynamoDB Table Name
+    Value: !Ref OrdersTable
+  MenuItemsTableName:
+    Description: MenuItems DynamoDB Table Name
+    Value: !Ref MenuItemsTable
+  NotificationsTableName:
+    Description: Notifications DynamoDB Table Name
+    Value: !Ref NotificationsTable
+  EncryptionKeyArn:
+    Description: KMS Encryption Key ARN
+    Value: !GetAtt EncryptionKey.Arn

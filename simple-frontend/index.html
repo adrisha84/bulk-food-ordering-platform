@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk Food Ordering Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f8fafc;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+        
+        header {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 1rem 0;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #3b82f6;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+        
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+        
+        main {
+            padding: 2rem 0;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 0.5rem;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            font-size: 1rem;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .grid {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        .grid-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        
+        .alert {
+            padding: 1rem;
+            border-radius: 0.375rem;
+            margin-bottom: 1rem;
+        }
+        
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        
+        .alert-error {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">🍽️ Bulk Food Ordering</div>
+                <div class="nav-buttons">
+                    <button class="btn btn-secondary" onclick="showLogin()">Login</button>
+                    <button class="btn btn-primary" onclick="showRegister()">Register</button>
+                    <button class="btn btn-secondary" onclick="showAdminDashboard()">Admin</button>
+                    <button class="btn btn-secondary hidden" id="logoutBtn" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+            <!-- Welcome Section -->
+            <div id="welcomeSection" class="card">
+                <h1>Welcome to Bulk Food Ordering Platform</h1>
+                <p>Connect customers with restaurants for bulk event catering. Please login or register to get started.</p>
+                <div style="margin-top: 1rem;">
+                    <button class="btn btn-primary" onclick="showRegister()">Get Started</button>
+                    <button class="btn btn-secondary" onclick="showLogin()">Already have an account?</button>
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <div id="loginSection" class="card hidden">
+                <h2>Login</h2>
+                <div id="loginAlert"></div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label for="loginEmail">Email</label>
+                        <input type="email" id="loginEmail" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <input type="password" id="loginPassword" required>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary">Login</button>
+                        <button type="button" class="btn btn-secondary" onclick="showWelcome()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+            <!-- Register Form -->
+            <div id="registerSection" class="card hidden">
+                <h2>Register</h2>
+                <div id="registerAlert"></div>
+                <div class="form-group">
+                    <label>Account Type</label>
+                    <select id="accountType" onchange="toggleRegistrationFields()">
+                        <option value="customer">Customer</option>
+                        <option value="restaurant">Restaurant</option>
+                    </select>
+                </div>
+                
+                <form onsubmit="handleRegister(event)">
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label for="regName">Name</label>
+                            <input type="text" id="regName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="regEmail">Email</label>
+                            <input type="email" id="regEmail" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label for="regPhone">Phone Number</label>
+                            <input type="tel" id="regPhone" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="regPassword">Password</label>
+                            <input type="password" id="regPassword" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="regAddress">Address</label>
+                        <input type="text" id="regAddress">
+                    </div>
+                    
+                    <!-- Restaurant specific fields -->
+                    <div id="restaurantFields" class="hidden">
+                        <div class="form-group">
+                            <label for="restaurantName">Restaurant Name</label>
+                            <input type="text" id="restaurantName">
+                        </div>
+                        <div class="form-group">
+                            <label for="cuisineTypes">Cuisine Types (comma separated)</label>
+                            <input type="text" id="cuisineTypes" placeholder="Italian, Mexican, Asian">
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary">Register</button>
+                        <button type="button" class="btn btn-secondary" onclick="showWelcome()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+            <!-- Customer Dashboard -->
+            <div id="customerDashboard" class="hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h1>Customer Dashboard</h1>
+                    <button class="btn btn-primary" onclick="showCreateRequest()">Create New Request</button>
+                </div>
+                
+                <div class="grid grid-2">
+                    <div class="card">
+                        <h3>📋 Your Requests</h3>
+                        <div id="customerRequests">Loading...</div>
+                    </div>
+                    <div class="card">
+                        <h3>🍽️ Available Restaurants</h3>
+                        <div id="restaurantList">Loading...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Restaurant Dashboard -->
+            <div id="restaurantDashboard" class="hidden">
+                <h1>Restaurant Dashboard</h1>
+                <div class="card">
+                    <h3>🍽️ Available Requests</h3>
+                    <div id="restaurantRequests">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="adminDashboard" class="hidden">
+                <h1>Admin Dashboard - User Management</h1>
+                <div class="card">
+                    <h3>👥 All Registered Users</h3>
+                    <div id="allUsers">Loading...</div>
+                </div>
+                <div class="card">
+                    <h3>📊 System Statistics</h3>
+                    <div id="systemStats">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Create Request Form -->
+            <div id="createRequestSection" class="card hidden">
+                <h2>Create Bulk Food Order Request</h2>
+                <div id="createRequestAlert"></div>
+                <form onsubmit="handleCreateRequest(event)">
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label for="eventDate">Event Date</label>
+                            <input type="date" id="eventDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="eventTime">Event Time</label>
+                            <input type="time" id="eventTime" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label for="guestCount">Number of Guests</label>
+                            <input type="number" id="guestCount" min="10" max="500" required placeholder="e.g. 50">
+                        </div>
+                        <div class="form-group">
+                            <label for="mealType">Meal Type</label>
+                            <select id="mealType" required>
+                                <option value="breakfast">Breakfast</option>
+                                <option value="lunch">Lunch</option>
+                                <option value="dinner">Dinner</option>
+                                <option value="brunch">Brunch</option>
+                                <option value="cocktail">Cocktail Reception</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label for="serviceType">Service Type</label>
+                            <select id="serviceType" onchange="toggleDeliveryAddress()" required>
+                                <option value="delivery">Delivery</option>
+                                <option value="pickup">Pickup</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="budget">Budget Range (Optional)</label>
+                            <select id="budget">
+                                <option value="">Select budget range</option>
+                                <option value="under-500">Under $500</option>
+                                <option value="500-1000">$500 - $1,000</option>
+                                <option value="1000-2000">$1,000 - $2,000</option>
+                                <option value="2000-5000">$2,000 - $5,000</option>
+                                <option value="over-5000">Over $5,000</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" id="deliveryAddressGroup">
+                        <label for="deliveryAddress">Delivery Address</label>
+                        <input type="text" id="deliveryAddress" required>
+                    </div>
+                    
+                    <!-- Menu Requirements Section -->
+                    <div class="form-group">
+                        <label>Menu Selection</label>
+                        <div id="menuRequirements">
+                            <div class="menu-item-row" style="display: flex; gap: 1rem; margin-bottom: 1rem; align-items: end;">
+                                <div style="flex: 2;">
+                                    <label>Select Menu Item</label>
+                                    <select class="menu-item-select" onchange="updateItemDetails(this)" required>
+                                        <option value="">Choose a menu item...</option>
+                                    </select>
+                                </div>
+                                <div style="flex: 1;">
+                                    <label>Quantity</label>
+                                    <input type="number" class="menu-item-quantity" min="1" placeholder="1" required>
+                                </div>
+                                <div style="flex: 1;">
+                                    <label>Unit Price</label>
+                                    <input type="text" class="menu-item-price" readonly style="background: #f3f4f6;">
+                                </div>
+                                <button type="button" class="btn btn-secondary" onclick="removeMenuItem(this)" style="height: fit-content;">Remove</button>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-secondary" onclick="addMenuItem()">+ Add Another Item</button>
+                        
+                        <div style="margin-top: 1rem; padding: 1rem; background: #f8fafc; border-radius: 0.375rem;">
+                            <h5>Available Menu Categories:</h5>
+                            <div style="display: flex; gap: 1rem; margin-top: 0.5rem; font-size: 0.875rem;">
+                                <span style="color: #059669;">🍳 Live Stations</span>
+                                <span style="color: #dc2626;">🍽️ Handy Display</span>
+                                <span style="color: #7c3aed;">🥘 Other Items</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dietaryRestrictions">Dietary Restrictions & Preferences</label>
+                        <textarea id="dietaryRestrictions" rows="2" placeholder="e.g. Vegetarian options needed, No nuts, Gluten-free options, Halal requirements"></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="notes">Additional Special Instructions</label>
+                        <textarea id="notes" rows="3" placeholder="Setup requirements, serving style preferences, timing details, etc."></textarea>
+                    </div>
+                    
+                    <div style="display: flex; gap: 1rem;">
+                        <button type="submit" class="btn btn-primary">Create Request</button>
+                        <button type="button" class="btn btn-secondary" onclick="showCustomerDashboard()">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+    <script>
+        const API_BASE = 'http://localhost:3001';
+        let currentUser = null;
+        let authToken = null;
+
+        // Check for stored auth on page load
+        window.onload = function() {
+            console.log('API_BASE:', API_BASE);
+            console.log('Testing server connection...');
+            
+            // Test server connection
+            fetch(`${API_BASE}/health`)
+                .then(response => response.json())
+                .then(data => console.log('Server health check:', data))
+                .catch(error => console.error('Server connection failed:', error));
+            
+            const token = localStorage.getItem('authToken');
+            const userData = localStorage.getItem('userData');
+            
+            if (token && userData) {
+                authToken = token;
+                currentUser = JSON.parse(userData);
+                showDashboard();
+            }
+        };
+
+        // Navigation functions
+        function showWelcome() {
+            hideAllSections();
+            document.getElementById('welcomeSection').classList.remove('hidden');
+        }
+
+        function showLogin() {
+            hideAllSections();
+            document.getElementById('loginSection').classList.remove('hidden');
+        }
+
+        function showRegister() {
+            hideAllSections();
+            document.getElementById('registerSection').classList.remove('hidden');
+        }
+
+        function showCustomerDashboard() {
+            hideAllSections();
+            document.getElementById('customerDashboard').classList.remove('hidden');
+            loadCustomerRequests();
+            loadRestaurants();
+        }
+
+        function showRestaurantDashboard() {
+            hideAllSections();
+            document.getElementById('restaurantDashboard').classList.remove('hidden');
+            loadRestaurantRequests();
+        }
+
+        function showAdminDashboard() {
+            hideAllSections();
+            document.getElementById('adminDashboard').classList.remove('hidden');
+            loadAllUsers();
+            loadSystemStats();
+        }
+
+        function showCreateRequest() {
+            hideAllSections();
+            document.getElementById('createRequestSection').classList.remove('hidden');
+            // Set minimum date to today
+            document.getElementById('eventDate').min = new Date().toISOString().split('T')[0];
+            // Load menu items
+            loadMenuItems();
+        }
+
+        // Menu loading and management functions
+        let availableMenuItems = [];
+
+        async function loadMenuItems() {
+            try {
+                const response = await fetch(`${API_BASE}/menu`);
+                if (response.ok) {
+                    availableMenuItems = await response.json();
+                    populateMenuSelects();
+                }
+            } catch (error) {
+                console.error('Failed to load menu items:', error);
+            }
+        }
+
+        function populateMenuSelects() {
+            const selects = document.querySelectorAll('.menu-item-select');
+            selects.forEach(select => {
+                // Clear existing options except the first one
+                select.innerHTML = '<option value="">Choose a menu item...</option>';
+                
+                // Group items by category
+                const categories = {};
+                availableMenuItems.forEach(item => {
+                    if (!categories[item.category]) {
+                        categories[item.category] = [];
+                    }
+                    categories[item.category].push(item);
+                });
+
+                // Add options grouped by category
+                Object.keys(categories).forEach(category => {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = category;
+                    
+                    categories[category].forEach(item => {
+                        const option = document.createElement('option');
+                        option.value = item.itemId;
+                        option.textContent = `${item.name} - $${item.basePrice} (${item.servings} ${item.servingUnit})`;
+                        option.dataset.price = item.basePrice;
+                        option.dataset.servings = item.servings;
+                        option.dataset.unit = item.servingUnit;
+                        option.dataset.name = item.name;
+                        optgroup.appendChild(option);
+                    });
+                    
+                    select.appendChild(optgroup);
+                });
+            });
+        }
+
+        function updateItemDetails(select) {
+            const row = select.closest('.menu-item-row');
+            const priceInput = row.querySelector('.menu-item-price');
+            const selectedOption = select.options[select.selectedIndex];
+            
+            if (selectedOption.value) {
+                const price = selectedOption.dataset.price;
+                const servings = selectedOption.dataset.servings;
+                const unit = selectedOption.dataset.unit;
+                priceInput.value = `$${price} (${servings} ${unit})`;
+            } else {
+                priceInput.value = '';
+            }
+        }
+
+        function addMenuItem() {
+            const container = document.getElementById('menuRequirements');
+            const newRow = document.createElement('div');
+            newRow.className = 'menu-item-row';
+            newRow.style.cssText = 'display: flex; gap: 1rem; margin-bottom: 1rem; align-items: end;';
+            newRow.innerHTML = `
+                <div style="flex: 2;">
+                    <label>Select Menu Item</label>
+                    <select class="menu-item-select" onchange="updateItemDetails(this)" required>
+                        <option value="">Choose a menu item...</option>
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label>Quantity</label>
+                    <input type="number" class="menu-item-quantity" min="1" placeholder="1" required>
+                </div>
+                <div style="flex: 1;">
+                    <label>Unit Price</label>
+                    <input type="text" class="menu-item-price" readonly style="background: #f3f4f6;">
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="removeMenuItem(this)" style="height: fit-content;">Remove</button>
+            `;
+            container.appendChild(newRow);
+            
+            // Populate the new select with menu items
+            populateMenuSelects();
+        }
+
+        function removeMenuItem(button) {
+            const rows = document.querySelectorAll('.menu-item-row');
+            if (rows.length > 1) {
+                button.parentElement.remove();
+            } else {
+                alert('At least one menu item is required.');
+            }
+        }
+
+        function hideAllSections() {
+            const sections = ['welcomeSection', 'loginSection', 'registerSection', 'customerDashboard', 'restaurantDashboard', 'createRequestSection', 'adminDashboard'];
+            sections.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+        }
+
+        function showDashboard() {
+            document.querySelector('.nav-buttons').innerHTML = `
+                <span>Welcome, ${currentUser.name}!</span>
+                <button class="btn btn-secondary" onclick="logout()">Logout</button>
+            `;
+            
+            if (currentUser.role === 'customer') {
+                showCustomerDashboard();
+            } else {
+                showRestaurantDashboard();
+            }
+        }
+        // Auth functions
+        async function handleLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    authToken = data.accessToken;
+                    currentUser = data.user;
+                    
+                    localStorage.setItem('authToken', authToken);
+                    localStorage.setItem('userData', JSON.stringify(currentUser));
+                    
+                    showAlert('loginAlert', 'Login successful!', 'success');
+                    setTimeout(showDashboard, 1000);
+                } else {
+                    const errorData = await response.json();
+                    const errorMessage = errorData.error?.message || 'Invalid credentials';
+                    showAlert('loginAlert', errorMessage, 'error');
+                    console.error('Login error:', errorData);
+                }
+            } catch (error) {
+                console.error('Login network error:', error);
+                showAlert('loginAlert', `Login failed: ${error.message}`, 'error');
+            }
+        }
+
+        async function handleRegister(event) {
+            event.preventDefault();
+            const accountType = document.getElementById('accountType').value;
+            
+            const formData = {
+                name: document.getElementById('regName').value,
+                email: document.getElementById('regEmail').value,
+                phoneNumber: document.getElementById('regPhone').value,
+                password: document.getElementById('regPassword').value,
+                address: document.getElementById('regAddress').value
+            };
+            
+            if (accountType === 'restaurant') {
+                formData.restaurantName = document.getElementById('restaurantName').value;
+                formData.ownerName = formData.name;
+                formData.cuisineTypes = document.getElementById('cuisineTypes').value.split(',').map(s => s.trim());
+            }
+            
+            console.log('Registration attempt:', { accountType, formData });
+            
+            try {
+                const endpoint = accountType === 'restaurant' ? '/auth/register/restaurant' : '/auth/register/customer';
+                console.log('Calling endpoint:', `${API_BASE}${endpoint}`);
+                
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (response.ok) {
+                    const responseData = await response.json();
+                    console.log('Registration successful:', responseData);
+                    showAlert('registerAlert', 'Registration successful! Logging you in...', 'success');
+                    // Auto-login after registration
+                    setTimeout(() => {
+                        document.getElementById('loginEmail').value = formData.email;
+                        document.getElementById('loginPassword').value = formData.password;
+                        handleLogin({ preventDefault: () => {} });
+                    }, 1000);
+                } else {
+                    const errorData = await response.json();
+                    const errorMessage = errorData.error?.message || 'Registration failed';
+                    showAlert('registerAlert', `Registration failed: ${errorMessage}`, 'error');
+                    console.error('Registration error:', errorData);
+                }
+            } catch (error) {
+                console.error('Registration network error:', error);
+                showAlert('registerAlert', `Registration failed: ${error.message}`, 'error');
+            }
+        }
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('userData');
+            authToken = null;
+            currentUser = null;
+            
+            document.querySelector('.nav-buttons').innerHTML = `
+                <button class="btn btn-secondary" onclick="showLogin()">Login</button>
+                <button class="btn btn-primary" onclick="showRegister()">Register</button>
+            `;
+            
+            showWelcome();
+        }
+
+        // Utility functions
+        function toggleRegistrationFields() {
+            const accountType = document.getElementById('accountType').value;
+            const restaurantFields = document.getElementById('restaurantFields');
+            
+            if (accountType === 'restaurant') {
+                restaurantFields.classList.remove('hidden');
+                document.getElementById('restaurantName').required = true;
+            } else {
+                restaurantFields.classList.add('hidden');
+                document.getElementById('restaurantName').required = false;
+            }
+        }
+
+        function toggleDeliveryAddress() {
+            const serviceType = document.getElementById('serviceType').value;
+            const deliveryGroup = document.getElementById('deliveryAddressGroup');
+            const deliveryAddress = document.getElementById('deliveryAddress');
+            
+            if (serviceType === 'delivery') {
+                deliveryGroup.classList.remove('hidden');
+                deliveryAddress.required = true;
+            } else {
+                deliveryGroup.classList.add('hidden');
+                deliveryAddress.required = false;
+            }
+        }
+
+        function showAlert(containerId, message, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 5000);
+        }
+
+        // Admin functions
+        async function loadAllUsers() {
+            try {
+                const response = await fetch(`${API_BASE}/admin/users`);
+                
+                if (response.ok) {
+                    const users = await response.json();
+                    displayAllUsers(users);
+                } else {
+                    document.getElementById('allUsers').innerHTML = '<p>Failed to load users.</p>';
+                }
+            } catch (error) {
+                document.getElementById('allUsers').innerHTML = '<p>Error loading users.</p>';
+            }
+        }
+
+        function displayAllUsers(users) {
+            const container = document.getElementById('allUsers');
+            
+            if (users.length === 0) {
+                container.innerHTML = '<p style="color: #6b7280;">No users registered yet.</p>';
+                return;
+            }
+
+            // Group users by role
+            const customers = users.filter(u => u.role === 'customer');
+            const restaurants = users.filter(u => u.role === 'restaurant');
+
+            let html = `
+                <div style="margin-bottom: 2rem;">
+                    <h4 style="color: #3b82f6; margin-bottom: 1rem;">👤 Customers (${customers.length})</h4>
+                    ${customers.length === 0 ? '<p style="color: #6b7280;">No customers registered</p>' : ''}
+            `;
+
+            customers.forEach(user => {
+                html += `
+                    <div style="border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; background: #f8fafc;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div>
+                                <strong>${user.name}</strong><br>
+                                <span style="color: #6b7280;">${user.email}</span>
+                            </div>
+                            <div>
+                                📞 ${user.phoneNumber}<br>
+                                📍 ${user.address || 'No address provided'}
+                            </div>
+                        </div>
+                        <div style="margin-top: 0.5rem; font-size: 0.875rem; color: #6b7280;">
+                            Registered: ${new Date(user.createdAt).toLocaleDateString()}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                </div>
+                <div>
+                    <h4 style="color: #059669; margin-bottom: 1rem;">🍽️ Restaurants (${restaurants.length})</h4>
+                    ${restaurants.length === 0 ? '<p style="color: #6b7280;">No restaurants registered</p>' : ''}
+            `;
+
+            restaurants.forEach(user => {
+                html += `
+                    <div style="border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem; background: #f0fdf4;">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div>
+                                <strong style="color: #059669;">${user.restaurantName}</strong><br>
+                                <span>Owner: ${user.name}</span><br>
+                                <span style="color: #6b7280;">${user.email}</span>
+                            </div>
+                            <div>
+                                📞 ${user.phoneNumber}<br>
+                                📍 ${user.address}<br>
+                                🍴 ${user.cuisineTypes ? user.cuisineTypes.join(', ') : 'No cuisine specified'}
+                            </div>
+                        </div>
+                        <div style="margin-top: 0.5rem; font-size: 0.875rem; color: #6b7280;">
+                            Registered: ${new Date(user.createdAt).toLocaleDateString()}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        async function loadSystemStats() {
+            try {
+                // Get users
+                const usersResponse = await fetch(`${API_BASE}/admin/users`);
+                const users = usersResponse.ok ? await usersResponse.json() : [];
+
+                // Get requests (if user is logged in)
+                let requests = [];
+                if (authToken) {
+                    const requestsResponse = await fetch(`${API_BASE}/requests`, {
+                        headers: { 'Authorization': `Bearer ${authToken}` }
+                    });
+                    requests = requestsResponse.ok ? await requestsResponse.json() : [];
+                }
+
+                // Get quotes (if user is logged in)
+                let quotes = [];
+                if (authToken) {
+                    const quotesResponse = await fetch(`${API_BASE}/quotes`, {
+                        headers: { 'Authorization': `Bearer ${authToken}` }
+                    });
+                    quotes = quotesResponse.ok ? await quotesResponse.json() : [];
+                }
+
+                displaySystemStats(users, requests, quotes);
+            } catch (error) {
+                document.getElementById('systemStats').innerHTML = '<p>Error loading system statistics.</p>';
+            }
+        }
+
+        function displaySystemStats(users, requests, quotes) {
+            const container = document.getElementById('systemStats');
+            
+            const customers = users.filter(u => u.role === 'customer');
+            const restaurants = users.filter(u => u.role === 'restaurant');
+
+            container.innerHTML = `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <div style="text-align: center; padding: 1rem; background: #dbeafe; border-radius: 0.5rem;">
+                        <div style="font-size: 2rem; font-weight: bold; color: #1d4ed8;">${users.length}</div>
+                        <div>Total Users</div>
+                    </div>
+                    <div style="text-align: center; padding: 1rem; background: #f3e8ff; border-radius: 0.5rem;">
+                        <div style="font-size: 2rem; font-weight: bold; color: #7c3aed;">${customers.length}</div>
+                        <div>Customers</div>
+                    </div>
+                    <div style="text-align: center; padding: 1rem; background: #dcfce7; border-radius: 0.5rem;">
+                        <div style="font-size: 2rem; font-weight: bold; color: #059669;">${restaurants.length}</div>
+                        <div>Restaurants</div>
+                    </div>
+                    <div style="text-align: center; padding: 1rem; background: #fef3c7; border-radius: 0.5rem;">
+                        <div style="font-size: 2rem; font-weight: bold; color: #d97706;">${requests.length}</div>
+                        <div>Total Requests</div>
+                    </div>
+                    <div style="text-align: center; padding: 1rem; background: #fecaca; border-radius: 0.5rem;">
+                        <div style="font-size: 2rem; font-weight: bold; color: #dc2626;">${quotes.length}</div>
+                        <div>Total Quotes</div>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem;">
+                    <h5>Quick Actions:</h5>
+                    <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                        <button class="btn btn-primary" onclick="loadAllUsers()">Refresh Users</button>
+                        <button class="btn btn-secondary" onclick="showWelcome()">Back to Home</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Restaurant loading functions
+        async function loadRestaurants() {
+            try {
+                const response = await fetch(`${API_BASE}/restaurants`);
+                
+                if (response.ok) {
+                    const restaurants = await response.json();
+                    displayRestaurants(restaurants);
+                } else {
+                    document.getElementById('restaurantList').innerHTML = '<p>Failed to load restaurants.</p>';
+                }
+            } catch (error) {
+                document.getElementById('restaurantList').innerHTML = '<p>Error loading restaurants.</p>';
+            }
+        }
+
+        function displayRestaurants(restaurants) {
+            const container = document.getElementById('restaurantList');
+            
+            if (restaurants.length === 0) {
+                container.innerHTML = '<p style="color: #6b7280;">No restaurants available.</p>';
+                return;
+            }
+            
+            container.innerHTML = restaurants.map(restaurant => `
+                <div style="border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem;">
+                    <h4 style="color: #3b82f6; margin-bottom: 0.5rem;">${restaurant.restaurantName}</h4>
+                    <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.5rem;">
+                        Owner: ${restaurant.ownerName}
+                    </p>
+                    <p style="font-size: 0.875rem; color: #6b7280; margin-bottom: 0.5rem;">
+                        Cuisine: ${restaurant.cuisineTypes.join(', ')}
+                    </p>
+                    <p style="font-size: 0.875rem; color: #6b7280;">
+                        📍 ${restaurant.address}
+                    </p>
+                </div>
+            `).join('');
+        }
+
+        // Data loading functions
+        async function loadCustomerRequests() {
+            try {
+                const response = await fetch(`${API_BASE}/requests`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                
+                if (response.ok) {
+                    const requests = await response.json();
+                    displayCustomerRequests(requests);
+                } else {
+                    document.getElementById('customerRequests').innerHTML = '<p>Failed to load requests.</p>';
+                }
+            } catch (error) {
+                document.getElementById('customerRequests').innerHTML = '<p>Error loading requests.</p>';
+            }
+        }
+        function displayCustomerRequests(requests) {
+            const container = document.getElementById('customerRequests');
+            
+            if (requests.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #6b7280;">
+                        <p>No requests yet. Create your first bulk food order request!</p>
+                        <button class="btn btn-primary" onclick="showCreateRequest()" style="margin-top: 1rem;">Create Request</button>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = requests.map(request => `
+                <div class="card" style="border: 1px solid #e2e8f0; margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                        <div>
+                            <h4>Event: ${new Date(request.eventDate).toLocaleDateString()} at ${request.eventTime}</h4>
+                            <p style="color: #6b7280; margin-bottom: 0.5rem;">
+                                ${request.mealType} • ${request.serviceType} • ${request.guestCount || 'N/A'} guests
+                            </p>
+                        </div>
+                        <span style="padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem; 
+                                     background-color: ${request.status === 'quoted' ? '#dcfce7' : request.status === 'confirmed' ? '#d1fae5' : '#fef3c7'};
+                                     color: ${request.status === 'quoted' ? '#166534' : request.status === 'confirmed' ? '#065f46' : '#92400e'};">
+                            ${request.status}
+                        </span>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <strong>Menu Items:</strong>
+                        <ul style="margin-top: 0.5rem; padding-left: 1rem;">
+                            ${request.menuItems.map(item => `<li>${item.itemName} - ${item.traySize} (Qty: ${item.quantity})</li>`).join('')}
+                        </ul>
+                        ${request.dietaryRestrictions ? `
+                            <div style="margin-top: 0.5rem;">
+                                <strong>Dietary Requirements:</strong> ${request.dietaryRestrictions}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div><strong>${request.quoteCount} quotes received</strong></div>
+                        <div style="display: flex; gap: 0.5rem;">
+                            ${request.quoteCount > 0 ? `<button class="btn btn-primary" onclick="viewQuotes('${request.requestId}')">View Quotes</button>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function loadRestaurantRequests() {
+            try {
+                const response = await fetch(`${API_BASE}/requests`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                
+                if (response.ok) {
+                    const requests = await response.json();
+                    currentRequestData = requests; // Store for quote form
+                    displayRestaurantRequests(requests);
+                } else {
+                    document.getElementById('restaurantRequests').innerHTML = '<p>Failed to load requests.</p>';
+                }
+            } catch (error) {
+                document.getElementById('restaurantRequests').innerHTML = '<p>Error loading requests.</p>';
+            }
+        }
+        function displayRestaurantRequests(requests) {
+            const container = document.getElementById('restaurantRequests');
+            
+            if (requests.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #6b7280;">
+                        <p>No new requests available at the moment.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = requests.map(request => `
+                <div class="card" style="border: 2px solid #e2e8f0; margin-bottom: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+                        <div>
+                            <h4 style="color: #3b82f6; margin-bottom: 0.5rem;">Request from ${request.customerName}</h4>
+                            <div style="display: flex; gap: 1rem; font-size: 0.875rem; color: #6b7280;">
+                                <span>📅 ${new Date(request.eventDate).toLocaleDateString()}</span>
+                                <span>🕐 ${request.eventTime}</span>
+                                <span>👥 ${request.guestCount || 'Not specified'} guests</span>
+                            </div>
+                        </div>
+                        ${request.budget ? `
+                            <div style="background: #f0f9ff; color: #0369a1; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.875rem;">
+                                Budget: ${request.budget.replace('-', ' - $').replace('under', 'Under $').replace('over', 'Over $')}
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <div style="display: flex; gap: 2rem; margin-bottom: 1rem;">
+                            <div><strong>Meal:</strong> ${request.mealType}</div>
+                            <div><strong>Service:</strong> ${request.serviceType}</div>
+                        </div>
+                        ${request.deliveryAddress ? `
+                            <div style="margin-bottom: 1rem;">
+                                <strong>📍 Delivery Address:</strong> ${request.deliveryAddress}
+                            </div>
+                        ` : ''}
+                    </div>
+                    
+                    <div style="margin-bottom: 1rem;">
+                        <h5 style="margin-bottom: 0.5rem;">🍽️ Requested Menu Items:</h5>
+                        <div style="background: #f8fafc; padding: 1rem; border-radius: 0.375rem;">
+                            ${request.menuItems.map(item => `
+                                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; padding: 0.5rem; background: white; border-radius: 0.25rem;">
+                                    <span><strong>${item.itemName}</strong></span>
+                                    <span>${item.quantity}x ${item.traySize} tray${item.quantity > 1 ? 's' : ''}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    ${request.dietaryRestrictions ? `
+                        <div style="margin-bottom: 1rem;">
+                            <h5 style="margin-bottom: 0.5rem;">🥗 Dietary Requirements:</h5>
+                            <p style="background: #fef3c7; padding: 0.75rem; border-radius: 0.375rem; margin: 0; font-style: italic;">
+                                ${request.dietaryRestrictions}
+                            </p>
+                        </div>
+                    ` : ''}
+                    
+                    ${request.notes ? `
+                        <div style="margin-bottom: 1rem;">
+                            <h5 style="margin-bottom: 0.5rem;">📝 Special Instructions:</h5>
+                            <p style="background: #f3f4f6; padding: 0.75rem; border-radius: 0.375rem; margin: 0;">
+                                ${request.notes}
+                            </p>
+                        </div>
+                    ` : ''}
+                    
+                    <div style="border-top: 1px solid #e2e8f0; padding-top: 1rem;">
+                        <button class="btn btn-primary" onclick="submitQuote('${request.requestId}', '${request.customerName}')" 
+                                style="width: 100%;">
+                            Submit Quote for ${request.customerName}'s Event
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Request creation
+        async function handleCreateRequest(event) {
+            event.preventDefault();
+            console.log('Form submitted');
+            
+            // Collect menu items from the dynamic form
+            const menuItemRows = document.querySelectorAll('.menu-item-row');
+            const menuItems = [];
+            
+            console.log('Found menu item rows:', menuItemRows.length);
+            
+            menuItemRows.forEach((row, index) => {
+                const select = row.querySelector('.menu-item-select');
+                const selectedOption = select.options[select.selectedIndex];
+                const quantity = parseInt(row.querySelector('.menu-item-quantity').value);
+                
+                if (selectedOption.value && quantity) {
+                    menuItems.push({
+                        itemId: selectedOption.value,
+                        itemName: selectedOption.dataset.name,
+                        quantity: quantity,
+                        unitPrice: parseFloat(selectedOption.dataset.price),
+                        servings: parseInt(selectedOption.dataset.servings),
+                        servingUnit: selectedOption.dataset.unit,
+                        totalPrice: quantity * parseFloat(selectedOption.dataset.price)
+                    });
+                }
+                
+                console.log(`Item ${index}:`, {
+                    itemId: selectedOption.value,
+                    itemName: selectedOption.dataset.name,
+                    quantity: quantity
+                });
+            });
+            
+            console.log('Collected menu items:', menuItems);
+            
+            if (menuItems.length === 0) {
+                showAlert('createRequestAlert', 'Please add at least one menu item.', 'error');
+                return;
+            }
+            
+            const requestData = {
+                customerName: currentUser.name,
+                eventDate: document.getElementById('eventDate').value,
+                eventTime: document.getElementById('eventTime').value,
+                guestCount: parseInt(document.getElementById('guestCount').value),
+                mealType: document.getElementById('mealType').value,
+                serviceType: document.getElementById('serviceType').value,
+                deliveryAddress: document.getElementById('deliveryAddress').value,
+                budget: document.getElementById('budget').value,
+                menuItems: menuItems,
+                dietaryRestrictions: document.getElementById('dietaryRestrictions').value,
+                notes: document.getElementById('notes').value
+            };
+            
+            console.log('Request data:', requestData);
+            console.log('Auth token:', authToken);
+            
+            try {
+                const response = await fetch(`${API_BASE}/requests`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                console.log('Response status:', response.status);
+                const responseData = await response.json();
+                console.log('Response data:', responseData);
+                
+                if (response.ok) {
+                    showAlert('createRequestAlert', 'Request created successfully! Restaurants will be notified.', 'success');
+                    // Clear the form
+                    document.querySelector('#createRequestSection form').reset();
+                    setTimeout(showCustomerDashboard, 2000);
+                } else {
+                    showAlert('createRequestAlert', `Failed to create request: ${responseData.error?.message || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Request error:', error);
+                showAlert('createRequestAlert', `Failed to create request: ${error.message}`, 'error');
+            }
+        }
+        // Quote functions
+        function submitQuote(requestId, customerName) {
+            showQuoteForm(requestId, customerName);
+        }
+
+        function showQuoteForm(requestId, customerName) {
+            // Find the request details
+            const request = currentRequestData.find(r => r.requestId === requestId);
+            if (!request) {
+                alert('Request not found');
+                return;
+            }
+
+            // Create quote form HTML
+            let quoteFormHTML = `
+                <div class="card" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+                     width: 90%; max-width: 800px; max-height: 90vh; overflow-y: auto; z-index: 1000; 
+                     background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
+                    <div style="padding: 2rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                            <h3>Submit Quote for ${customerName}</h3>
+                            <button onclick="closeQuoteForm()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">×</button>
+                        </div>
+                        
+                        <div style="margin-bottom: 2rem; padding: 1rem; background: #f8fafc; border-radius: 0.375rem;">
+                            <h4>Event Details:</h4>
+                            <p><strong>Date:</strong> ${new Date(request.eventDate).toLocaleDateString()} at ${request.eventTime}</p>
+                            <p><strong>Guests:</strong> ${request.guestCount || 'Not specified'}</p>
+                            <p><strong>Service:</strong> ${request.serviceType}</p>
+                            ${request.deliveryAddress ? `<p><strong>Address:</strong> ${request.deliveryAddress}</p>` : ''}
+                        </div>
+
+                        <form onsubmit="handleQuoteSubmission(event, '${requestId}')" id="quoteForm">
+                            <h4 style="margin-bottom: 1rem;">Quote Items:</h4>
+                            <div id="quoteItems">
+            `;
+
+            // Add each requested menu item with pricing fields
+            request.menuItems.forEach((item, index) => {
+                quoteFormHTML += `
+                    <div class="quote-item" style="border: 1px solid #e2e8f0; border-radius: 0.375rem; padding: 1rem; margin-bottom: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <h5>${item.itemName}</h5>
+                            <span>Quantity: ${item.quantity}</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                            <div>
+                                <label>Unit Price ($)</label>
+                                <input type="number" class="unit-price" name="unitPrice_${index}" 
+                                       value="${item.unitPrice || ''}" min="0" step="0.01" required>
+                            </div>
+                            <div>
+                                <label>Total Price ($)</label>
+                                <input type="number" class="total-price" name="totalPrice_${index}" 
+                                       value="${item.totalPrice || ''}" min="0" step="0.01" required readonly>
+                            </div>
+                            <div>
+                                <label>Notes</label>
+                                <input type="text" class="item-notes" name="notes_${index}" 
+                                       placeholder="Special preparation notes">
+                            </div>
+                        </div>
+                        <input type="hidden" name="itemId_${index}" value="${item.itemId}">
+                        <input type="hidden" name="itemName_${index}" value="${item.itemName}">
+                        <input type="hidden" name="quantity_${index}" value="${item.quantity}">
+                    </div>
+                `;
+            });
+
+            quoteFormHTML += `
+                            </div>
+                            
+                            <div style="border-top: 2px solid #e2e8f0; padding-top: 1rem; margin-top: 1rem;">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                                    <div>
+                                        <label>Delivery Charge ($)</label>
+                                        <input type="number" id="deliveryCharge" name="deliveryCharge" 
+                                               value="0" min="0" step="0.01" onchange="calculateTotal()">
+                                    </div>
+                                    <div>
+                                        <label>Preparation Time (minutes)</label>
+                                        <input type="number" id="preparationTime" name="preparationTime" 
+                                               value="90" min="30" step="15" required>
+                                    </div>
+                                </div>
+                                
+                                <div style="margin-bottom: 1rem;">
+                                    <label>Additional Comments</label>
+                                    <textarea id="quoteComments" name="comments" rows="3" 
+                                              placeholder="Special notes, terms, or conditions"></textarea>
+                                </div>
+                                
+                                <div style="display: flex; justify-content: space-between; align-items: center; 
+                                           padding: 1rem; background: #f0f9ff; border-radius: 0.375rem; margin-bottom: 1rem;">
+                                    <div>
+                                        <div><strong>Subtotal: $<span id="subtotalAmount">0</span></strong></div>
+                                        <div><strong>Total Amount: $<span id="totalAmount">0</span></strong></div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div style="display: flex; gap: 1rem; justify-content: end;">
+                                <button type="button" onclick="closeQuoteForm()" class="btn btn-secondary">Cancel</button>
+                                <button type="submit" class="btn btn-primary">Submit Quote</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                <div id="quoteFormOverlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+                     background: rgba(0,0,0,0.5); z-index: 999;" onclick="closeQuoteForm()"></div>
+            `;
+
+            // Add the form to the page
+            document.body.insertAdjacentHTML('beforeend', quoteFormHTML);
+            
+            // Add event listeners for price calculations
+            addQuoteFormListeners();
+            calculateTotal();
+        }
+
+        let currentRequestData = [];
+
+        function addQuoteFormListeners() {
+            const unitPriceInputs = document.querySelectorAll('.unit-price');
+            unitPriceInputs.forEach((input, index) => {
+                input.addEventListener('input', function() {
+                    const quantity = parseFloat(document.querySelector(`input[name="quantity_${index}"]`).value);
+                    const unitPrice = parseFloat(this.value) || 0;
+                    const totalPrice = quantity * unitPrice;
+                    
+                    document.querySelector(`input[name="totalPrice_${index}"]`).value = totalPrice.toFixed(2);
+                    calculateTotal();
+                });
+            });
+        }
+
+        function calculateTotal() {
+            const totalPriceInputs = document.querySelectorAll('.total-price');
+            const deliveryCharge = parseFloat(document.getElementById('deliveryCharge').value) || 0;
+            
+            let subtotal = 0;
+            totalPriceInputs.forEach(input => {
+                subtotal += parseFloat(input.value) || 0;
+            });
+            
+            const total = subtotal + deliveryCharge;
+            
+            document.getElementById('subtotalAmount').textContent = subtotal.toFixed(2);
+            document.getElementById('totalAmount').textContent = total.toFixed(2);
+        }
+
+        function closeQuoteForm() {
+            const form = document.querySelector('#quoteForm').closest('.card');
+            const overlay = document.getElementById('quoteFormOverlay');
+            if (form) form.remove();
+            if (overlay) overlay.remove();
+        }
+
+        async function handleQuoteSubmission(event, requestId) {
+            event.preventDefault();
+            
+            const formData = new FormData(event.target);
+            const request = currentRequestData.find(r => r.requestId === requestId);
+            
+            // Build item prices array
+            const itemPrices = [];
+            request.menuItems.forEach((item, index) => {
+                const unitPrice = parseFloat(formData.get(`unitPrice_${index}`));
+                const totalPrice = parseFloat(formData.get(`totalPrice_${index}`));
+                const notes = formData.get(`notes_${index}`);
+                
+                itemPrices.push({
+                    itemId: item.itemId,
+                    itemName: item.itemName,
+                    quantity: item.quantity,
+                    unitPrice: unitPrice,
+                    totalPrice: totalPrice,
+                    notes: notes || ''
+                });
+            });
+            
+            const quoteData = {
+                requestId: requestId,
+                itemPrices: itemPrices,
+                deliveryCharge: parseFloat(formData.get('deliveryCharge')) || 0,
+                preparationTime: parseInt(formData.get('preparationTime')),
+                comments: formData.get('comments') || ''
+            };
+            
+            console.log('Submitting quote:', quoteData);
+            
+            try {
+                const response = await fetch(`${API_BASE}/quotes`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(quoteData)
+                });
+                
+                if (response.ok) {
+                    alert('Quote submitted successfully!');
+                    closeQuoteForm();
+                    loadRestaurantRequests(); // Refresh the requests
+                } else {
+                    const errorData = await response.json();
+                    alert(`Failed to submit quote: ${errorData.error?.message || 'Unknown error'}`);
+                }
+            } catch (error) {
+                console.error('Quote submission error:', error);
+                alert(`Failed to submit quote: ${error.message}`);
+            }
+        }
+
+
+
+        async function viewQuotes(requestId) {
+            try {
+                const response = await fetch(`${API_BASE}/quotes?requestId=${requestId}`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                
+                if (response.ok) {
+                    const quotes = await response.json();
+                    displayQuotes(quotes, requestId);
+                } else {
+                    alert('Failed to load quotes.');
+                }
+            } catch (error) {
+                alert('Error loading quotes.');
+            }
+        }
+
+        function displayQuotes(quotes, requestId) {
+            if (quotes.length === 0) {
+                alert('No quotes received yet.');
+                return;
+            }
+            
+            let quotesHtml = `<h3>Quotes for Request #${requestId}</h3>`;
+            quotes.forEach((quote, index) => {
+                quotesHtml += `
+                    <div class="card" style="border: 1px solid #e2e8f0; margin: 1rem 0;">
+                        <h4>${quote.restaurantName}</h4>
+                        <p><strong>Total: $${quote.totalAmount.toFixed(2)}</strong></p>
+                        <p>Delivery: $${quote.deliveryCharge.toFixed(2)} | Prep Time: ${quote.preparationTime} min</p>
+                        ${quote.comments ? `<p><em>${quote.comments}</em></p>` : ''}
+                        <button class="btn btn-primary" onclick="acceptQuote('${quote.quoteId}', '${quote.restaurantName}')">
+                            Accept Quote
+                        </button>
+                    </div>
+                `;
+            });
+            
+            document.getElementById('customerRequests').innerHTML = quotesHtml + 
+                `<button class="btn btn-secondary" onclick="loadCustomerRequests()">Back to Requests</button>`;
+        }
+
+        async function acceptQuote(quoteId, restaurantName) {
+            if (confirm(`Accept quote from ${restaurantName}?`)) {
+                try {
+                    const response = await fetch(`${API_BASE}/quotes/${quoteId}/accept`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${authToken}` }
+                    });
+                    
+                    if (response.ok) {
+                        alert(`Quote accepted! Order confirmed with ${restaurantName}.`);
+                        loadCustomerRequests();
+                    } else {
+                        alert('Failed to accept quote.');
+                    }
+                } catch (error) {
+                    alert('Error accepting quote.');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
